@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { starter } from '../src/catalog.ts'
 import { importUsage } from '../src/csv.ts'
-import { parseExtraction } from '../server/intake.ts'
+import { NoWorkload, parseExtraction } from '../server/intake.ts'
 import { description, lead, reportInput } from '../server/validation.ts'
 
 const line = { ...starter, inferred: ['requests', 'input'] }
@@ -33,7 +33,14 @@ test('invalid counts and percentages or too many AI lines fail', () => {
     assert.throws(() => parseExtraction({ lines: [{ ...line, ...diff }] }))
   }
   assert.throws(() => parseExtraction({ lines: Array(9).fill(line) }))
-  assert.throws(() => parseExtraction({ lines: [] }))
+})
+test('an empty extraction asks for clarification and can never become a saved report', () => {
+  assert.throws(() => parseExtraction({ lines: [] }), NoWorkload)
+  assert.equal(reportInput.safeParse({ lines: [], committed: false }).success, false)
+})
+test('duplicate guesses are normalized separately on each extracted workload', () => {
+  const result = parseExtraction({ lines: [{ ...line, inferred: ['prefix', 'prefix'] }, line] })
+  assert.deepEqual(result.inferred, [['prefix'], ['requests', 'input']])
 })
 test('request boundaries reject private fields, oversize text and invalid email', () => {
   assert.equal(

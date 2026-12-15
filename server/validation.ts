@@ -20,10 +20,7 @@ export const reportInput = z.strictObject({
 })
 export const description = z.strictObject({ text: z.string().trim().min(8).max(maxDescription) })
 export const extraction = z.strictObject({
-  lines: z
-    .array(workload.extend({ inferred: z.array(workload.keyof()).max(8) }))
-    .min(1)
-    .max(maxLines),
+  lines: z.array(workload.extend({ inferred: z.array(workload.keyof()).max(8) })).max(maxLines),
 })
 export const reportId = z.string().regex(/^[0-9a-f]{32}$/)
 export const lead = z.strictObject({

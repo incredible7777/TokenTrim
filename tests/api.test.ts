@@ -44,7 +44,7 @@ test('HTTP flow validates simulated AI, handles provider errors and keeps leads 
     calls++
     if (calls === 3) throw new Error('timeout')
     const text = JSON.stringify({
-      lines: calls === 1 ? [{ ...starter, inferred: ['output'] }] : [{}],
+      lines: calls === 4 ? [] : calls === 1 ? [{ ...starter, inferred: ['output'] }] : [{}],
     })
     return Response.json({
       status: 'completed',
@@ -55,6 +55,9 @@ test('HTTP flow validates simulated AI, handles provider errors and keeps leads 
   assert.deepEqual(await response.json(), { lines: [starter], inferred: [['output']] })
   assert.equal((await post('/intake', prompt)).status, 502)
   assert.equal((await post('/intake', prompt)).status, 502)
+  const empty = await post('/intake', { text: 'What does a token cost?' })
+  assert.equal(empty.status, 422)
+  assert.deepEqual(await empty.json(), { error: 'Describe a task and how often it runs.' })
   const save = await post('/reports', { lines: [starter], committed: false })
   assert.equal(save.status, 201)
   const snapshot = await save.json()

@@ -4,7 +4,7 @@ import { checked } from '../src/catalog.ts'
 import { calculate } from '../src/engine.ts'
 import type { Database } from './database.ts'
 import { description, reportInput, reportId, lead } from './validation.ts'
-import { extract } from './intake.ts'
+import { extract, NoWorkload } from './intake.ts'
 import { socialCard } from './card.ts'
 
 const hour = 3600_000
@@ -67,7 +67,8 @@ export function api(db: Database, origin: string, env: NodeJS.ProcessEnv = proce
         .json({ error: 'The daily AI budget is used up. It resets at 00:00 UTC.' })
     try {
       res.json(await extract(parsed.data.text, env.OPENAI_API_KEY))
-    } catch {
+    } catch (error) {
+      if (error instanceof NoWorkload) return res.status(422).json({ error: error.message })
       res.status(502).json({ error: 'AI couldn’t return a valid workload in time.' })
     }
   })

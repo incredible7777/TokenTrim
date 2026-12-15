@@ -128,6 +128,8 @@ ${JSON.stringify(schema, null, 2)}
 
 ## Design and limits
 
+The original prompt said “If no workload is described, refuse.” For the fixture “What does a token cost?” the natural empty result failed the original minimum of one line. The updated prompt permits an empty list as the only no-workload signal. In tests/api.test.ts the simulated provider returns that list, the server gives a targeted HTTP 422 message and the draft stays available. The separate report schema still requires at least one line. Inference labels are deduplicated per line.
+
 The model ID implies the provider, which prevents contradictory pairs. Each line carries its own inferred list. Consider “40k support chats with a long prompt, plus nightly tagging for 200k tickets.” A single shared list of assumptions could not express that only the second job could wait. The per-line representation solves that ambiguity. This is a design example, not a measured prompt experiment.
 
 The malformed fixtures in tests/intake.test.ts exercise missing quality, unknown model, invented cost, impossible percentages and invalid inference flags. Zod rejects the entire payload. On error the existing manual draft remains editable. The browser blocks pricing until review. A schema can enforce shape but cannot guarantee that guessed counts or flags are correct. No paid model trial was conducted during this build.
