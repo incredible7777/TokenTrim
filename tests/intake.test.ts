@@ -1,0 +1,62 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { starter } from '../src/catalog.ts'
+import { importUsage } from '../src/csv.ts'
+import { parseExtraction } from '../server/intake.ts'
+import { description, lead, reportInput } from '../server/validation.ts'
+
+const line = { ...starter, inferred: ['requests', 'input'] }
+test('valid structured output preserves inferred fields separately', () => {
+  assert.deepEqual(parseExtraction({ lines: [line] }), {
+    lines: [starter],
+    inferred: [line.inferred],
+  })
+})
+test('unknown model, unknown task, invented cost and missing fields fail closed', () => {
+  for (const diff of [
+    { model: 'made-up' },
+    { task: 'unknown' },
+    { cost: 0 },
+    { quality: undefined },
+    { inferred: ['secret'] },
+  ])
+    assert.throws(() => parseExtraction({ lines: [{ ...line, ...diff }] }))
+})
+test('invalid counts and percentages or too many AI lines fail', () => {
+  for (const diff of [
+    { requests: -1 },
+    { output: 1.5 },
+    { input: '200' },
+    { prefix: 101 },
+    { batch: -1 },
+  ]) {
+    assert.throws(() => parseExtraction({ lines: [{ ...line, ...diff }] }))
+  }
+  assert.throws(() => parseExtraction({ lines: Array(9).fill(line) }))
+  assert.throws(() => parseExtraction({ lines: [] }))
+})
+test('request boundaries reject private fields, oversize text and invalid email', () => {
+  assert.equal(
+    reportInput.safeParse({ lines: [starter], committed: false, email: 'a@example.com' }).success,
+    false,
+  )
+  assert.equal(description.safeParse({ text: 'a'.repeat(1501) }).success, false)
+  assert.equal(
+    lead.safeParse({ id: 'a'.repeat(32), email: 'not-an-email', intent: 'call' }).success,
+    false,
+  )
+})
+test('CSV aggregates token totals across dates before computing call averages', () => {
+  const r = importUsage(
+    'model,num_model_requests,input_tokens,output_tokens\ngpt-4o-2024-08-06,1,10,2\ngpt-4o,9,900,98',
+  )
+  assert.equal(r.lines.length, 1)
+  assert.equal(r.lines[0].requests, 10)
+  assert.equal(r.lines[0].input, 91)
+  assert.equal(r.lines[0].output, 10)
+  assert.ok(r.inferred[0].includes('quality'))
+})
+test('CSV rejects unsupported models and broken totals', () => {
+  for (const row of ['other,5,100,20', 'gpt-4o,1,-1,20', 'gpt-4o,0,5,6'])
+    assert.throws(() => importUsage('model,requests,input_tokens,output_tokens\n' + row))
+})
