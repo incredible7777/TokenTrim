@@ -14,6 +14,7 @@
     "lint": "eslint src server tests scripts",
     "test": "node --import tsx --test tests/*.test.ts",
     "docs": "tsx scripts/docs.ts",
+    "check:docs": "tsx scripts/check-docs.ts",
     "test:browser": "tsx scripts/browser.ts",
     "demo": "tsx scripts/demo.ts"
   },

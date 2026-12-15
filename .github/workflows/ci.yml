@@ -9,12 +9,14 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run check:docs
+      - run: npm run docs && git diff --exit-code -- MODEL_TIERS.md PRICING_SOURCES.md PROMPTS.md
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test

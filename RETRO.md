@@ -1,0 +1,25 @@
+# Implementation retrospective
+
+These are Codex's observations from one assisted session. The applicant still needs to add their own experience, experiments and self-assessment. No week-long work or live prompt trials are implied.
+
+## 1. A difficult bug
+
+A startup message claimed the application was listening, yet Chrome could not connect. The first suspicion was an ordinary browser timeout. Retrying the browser check outside the original execution environment produced the same failure. A direct HTTP request to the health endpoint timed out as well, which narrowed the problem to the server or its network boundary. Inspecting the listening process showed that the original development process still owned the port. A second process printed the startup message even though it exited immediately. The Express listen callback was written to print success unconditionally. It needed to handle an error argument first. The implementation now throws that error before printing a successful startup message. Stopping the isolated development process and starting the production build on the host made the application reachable. The browser test then exercised an actual report, its preview image and editing flow. A startup log alone was poor evidence. A meaningful release check needs a real request and a persisted result.
+
+## 2. A design decision changed by testing
+
+The first responsive report used one comparison table at every size. A horizontal scroll container preserved columns and kept the document within the viewport. It also let the same markup describe both desktop and mobile recommendations, which seemed easier to maintain. The first narrow screenshot exposed the weakness of that choice. It showed the model and quality while hiding price and the reason to consider or reject a switch. A user taking a screenshot would lose the most important part of the comparison. The automated page-width assertion passed because the excess width was inside an independently scrolling region. That test measured the wrong outcome for this particular decision. The final mobile CSS groups each model's name, price, tier and trade-off vertically and retains a conventional table on wider screens. The same inspection also identified a chart decoration crossing the savings figure. Its position now leaves more clear space behind the number. Both changes came from inspecting real rendered pages.
+
+## 3. Intake prompt
+
+“What does a token cost?” exposed a mismatch in the first intake contract. A price question contains no workload. The prompt said to refuse in that case, but every valid JSON response had to contain at least one fully specified job. Passing an empty list to the original parser reproduced the problem. Zod rejected the list with a minimum size error. The API would have treated it like a provider failure and told the user the response was invalid or late.
+
+The revised prompt names this exact example and explicitly allows an empty list. The server handles that result separately and asks for the task and how often it runs. The saved report schema still requires a real workload. This distinction matters because accepting empty reports would create meaningless zero-dollar estimates. An HTTP regression test now sends that question through the intake endpoint with a simulated empty provider response and checks for the specific clarification message. A separate test guards the report boundary. This was a reproducible contract test. A live model trial is still needed to measure how often the provider follows the instruction.
+
+## 4. AI coding assistance
+
+OpenAI Codex read the assignment, chose the stack, researched pricing, wrote the implementation and tests, prepared the technical and business drafts and exercised the browser flow. This was a substantial generated first pass. The applicant should independently inspect the cost engine, validate a few calculations by hand and review the quality tiers before presenting the work. One concrete mistake in the generated code was the first browser recorder. It selected the input token field using a partial accessible label. That label also matched the help text, so Playwright correctly refused to choose between the two elements. Updating the selector to match the exact field label allowed the recording to run to completion. Another early assumption, that a table fitting within a mobile page meant the comparison was legible, failed screenshot review. Automated tests can catch malformed data and accounting mistakes, but they cannot establish the actual reliability of a cheaper model or the likelihood of a customer purchasing capacity. Both require independent evidence.
+
+## 5. Applicant self-assessment
+
+Pending personal input. Give one score from 1 to 10 and an evidence-backed sentence for each of discipline, code quality, design sense, problem-solving and product thinking. The brief requests 150–400 words for this response. Include genuine evidence from subsequent testing, user conversations and changes you personally made.
