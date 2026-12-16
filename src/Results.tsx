@@ -432,10 +432,10 @@ export function ReportView({ report, edit, toggle, show, busy, saved }: ViewProp
           prefix minimums and write charges.
         </p>
         <p>
-          Delayed calls use the larger of the cache and batch discounts to avoid double counting. We
-          apply optional committed capacity last. We use standard text rates, DeepSeek peak rates
-          and a constant monthly volume for 12 months. Tier estimates are judgments, not quality
-          guarantees.
+          We compare caching alone with batching eligible calls. Only calls left outside the batch
+          can warm the cache or earn a cache discount. We apply optional committed capacity last. We
+          use standard text rates, DeepSeek peak rates and a constant monthly volume for 12 months.
+          Tier estimates are judgments, not quality guarantees.
         </p>
       </details>
       <h2 className="section-heading">Workload recommendations</h2>

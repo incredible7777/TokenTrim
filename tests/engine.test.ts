@@ -73,3 +73,27 @@ test('all task and quality combinations conserve money and respect tiers', () =>
         if (quality === 'frontier') assert.equal(line.route, undefined)
       }
 })
+
+test('batched calls cannot warm a single immediate request', () => {
+  const p = price({ ...starter, requests: 10, batch: 90 }, model(starter.model))
+  assert.equal(p.cache, 0)
+  near(p.batch, 0.0405)
+  near(p.total, 0.0495)
+})
+
+test('the best mixed plan can leave twenty immediate calls at the hit-rate cap', () => {
+  const w = { ...starter, requests: 30, input: 2000, output: 300, prefix: 100, batch: 50 }
+  const m = model(starter.model)
+  const p = price(w, m)
+  // 18 reads at $0.10, two writes at $2.50 and ten half-price deferred calls.
+  near(p.cache, ((40 - 18 * 0.1 - 2 * 2.5) * 2000) / 1e6)
+  near(p.batch, 10 * 0.007 * 0.5)
+  // Independently price every possible split of the 15 eligible calls.
+  for (let deferred = 0; deferred <= 15; deferred++) {
+    const immediate = 30 - deferred
+    const reads = Math.min(immediate - 2, immediate * 0.9)
+    const input = (reads * 0.1 + (immediate - reads) * 2.5) * 2000 / 1e6
+    const cost = input + immediate * 0.003 + deferred * 0.0035
+    assert.ok(p.total <= cost + 1e-10)
+  }
+})

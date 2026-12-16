@@ -27,20 +27,34 @@ export function baseline(w: Workload, m = model(w.model)) {
   return { input, output, total: input + output }
 }
 
-// Keep the larger discount for a delayed request. Never discount those tokens twice.
+// Cold starts belong to the immediate stream only. A batched request cannot warm it.
+const coldCalls = 2
+const maxHitShare = 0.9
+const saturatedAt = Math.round(coldCalls / (1 - maxHitShare))
+
 export function price(w: Workload, m: Model, share = 1) {
   const count = w.requests * share
   const list = baseline(w, m).total * share
   const prefix = Math.floor((w.input * w.prefix) / 100)
   const fullPrice = (w.input * m.input + w.output * m.output) / 1e6
-  const hitShare = Math.min(0.9, Math.max(0, 1 - 2 / count))
-  const cachedRate = m.read === null ? m.input : m.read * hitShare + m.write * (1 - hitShare)
-  const cachePerRequest =
-    prefix >= m.minimum ? (Math.max(0, m.input - cachedRate) * prefix) / 1e6 : 0
-  const delayed = m.batch && fullPrice * 0.5 > cachePerRequest ? (count * w.batch) / 100 : 0
-  const cache = cachePerRequest * (count - delayed)
-  const batch = fullPrice * 0.5 * delayed
-  return { list, cache, batch, total: list - cache - batch }
+  const eligible = m.batch ? (count * w.batch) / 100 : 0
+  function scenario(delayed: number) {
+    const immediate = count - delayed
+    const hits = Math.max(0, Math.min(immediate * maxHitShare, immediate - coldCalls))
+    const writes = immediate - hits
+    const cache =
+      m.read === null || prefix < m.minimum
+        ? 0
+        : (Math.max(0, hits * (m.input - m.read) - writes * (m.write - m.input)) * prefix) / 1e6
+    const batch = fullPrice * 0.5 * delayed
+    return { list, cache, batch, total: list - cache - batch }
+  }
+  // Savings are piecewise linear. Check both endpoints and the 90% hit-rate bend.
+  const plans = [scenario(0)]
+  if (eligible > 0) plans.push(scenario(eligible))
+  if (count > saturatedAt && count - eligible < saturatedAt)
+    plans.push(scenario(count - saturatedAt))
+  return plans.reduce((best, plan) => (plan.total < best.total ? plan : best))
 }
 function analyze(w: Workload, committed: boolean) {
   const current = model(w.model)

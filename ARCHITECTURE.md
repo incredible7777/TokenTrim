@@ -38,7 +38,11 @@ A small interactive calculator benefits from React's composable controls. TypeSc
 
 ## Calculation policy
 
-Baseline = requests × (average input × input price + average output × output price) / 1,000,000. Compare the incumbent with qualifying substitutes that do not raise list spend. Also price a split with easy traffic on a smaller model for balanced workloads. Caching uses the selected streams' eligible prefix length and read/write rates. Eligible deferred requests take the more valuable discount. Apply a hypothetical 20% commitment to the remaining cost only if requested. Rank full-model options before that commitment. Annual savings equal 12 times the unrounded difference. Keep changes that do not meet the user's quality floor out of the switch candidates.
+Baseline = requests × (average input × input price + average output × output price) / 1,000,000. Compare the incumbent with qualifying substitutes that do not raise list spend. Also price a split with easy traffic on a smaller model for balanced workloads.
+
+For each model stream, compare batching no calls, batching all eligible calls and, when feasible, leaving exactly 20 calls outside the batch. Only immediate calls count toward cache savings. Allow two cold calls and cap hits at 90% of immediate volume. The two limits meet at 20 calls. Between these points the savings change linearly wherever caching pays, so testing these splits finds the cheapest plan without looping over request counts. Respect each model's minimum prefix and deduct any extra write charges. Skip caching if it would increase spend.
+
+Apply a hypothetical 20% commitment to the remaining cost only if requested. Rank full-model options before that commitment. Annual savings equal 12 times the unrounded difference. Keep changes that do not meet the user's quality floor out of the switch candidates.
 
 ## At 10,000 reports per day
 
