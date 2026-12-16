@@ -43,7 +43,9 @@ npm start
 
 Run one server at a time. If port 3000 is busy, set `PORT=3100` in a local `.env`. Local reports and leads persist in `data/tokentrim.sqlite`. Node 22 may print an experimental SQLite warning. Keep this database private. A localhost link works only on that machine.
 
-The default calculator is prefilled. Try **Load example → Engineering team** for two workloads. **Import CSV** supports one month's aggregate OpenAI usage with model, request count, input tokens and output tokens. See the [sample file](public/usage-example.csv). Export with a model breakdown. Unsupported models or incorrect totals show a validation message. The CSV stays in the browser.
+The default calculator is prefilled. Try **Load example → Engineering team** for two workloads. For **Import CSV**, export one month of OpenAI usage by model with request counts and total input and output tokens. Fill in each count, using zero for zero usage. The file stays in your browser.
+
+Try the [sample file](public/usage-example.csv). The preview should show 52,500 requests across two models. **Cancel** keeps your draft. Choose **Import and review** to replace it, check the rounded per-call averages and task settings, then confirm. The sample's baseline is $485 per month.
 
 ## Configuration
 

@@ -67,3 +67,42 @@ test('CSV rejects unsupported models and broken totals', () => {
   for (const row of ['other,5,100,20', 'gpt-4o,1,-1,20', 'gpt-4o,0,5,6'])
     assert.throws(() => importUsage('model,requests,input_tokens,output_tokens\n' + row))
 })
+test('blank or malformed counts cannot silently lower a combined average', () => {
+  for (const input of ['', ' ', '0x10', '2e4', '"1,50"', '1.25']) {
+    assert.throws(
+      () =>
+        importUsage(
+          'model,requests,input_tokens,output_tokens\ngpt-4o,10,1000,100\ngpt-4o,10,' +
+            input +
+            ',100',
+        ),
+      /input_tokens on row 3/,
+    )
+  }
+})
+test('CSV accepts quoted thousands, dated snapshots, extra columns and zero activity', () => {
+  const review = importUsage(
+    '\ufeffModel,Requests,Input Tokens,Output Tokens,project\r\n,0,0,0,unused\r\ngpt-4o-2024-08-06,"2,000","5,000,000","200,000",sample',
+  )
+  assert.equal(review.lines.length, 1)
+  assert.deepEqual(review.lines[0], {
+    ...starter,
+    model: 'gpt-4o',
+    requests: 2000,
+    input: 2500,
+    output: 100,
+    prefix: 0,
+    batch: 0,
+  })
+})
+test('CSV rejects duplicate, ambiguous and missing columns before aggregation', () => {
+  for (const header of [
+    'model,requests,requests,input_tokens,output_tokens',
+    'model,requests,n_requests,input_tokens,output_tokens',
+  ])
+    assert.throws(() => importUsage(header + '\ngpt-4o,1,2,3,4'), /Multiple columns/)
+  assert.throws(
+    () => importUsage('model,requests,input_tokens\ngpt-4o,2,100'),
+    /Missing column output_tokens/,
+  )
+})

@@ -32,8 +32,25 @@ An immutable snapshot contains the workload, model data, calculation and date. C
 
 Run `npm ci`, `npm run check:docs`, `npm run lint`, `npm test` and `npm run build`. The build includes type checking. See [TESTS.md](TESTS.md) for browser instructions, coverage and which services are simulated.
 
+## 2026-12-16 — Usage imports and discount calculations
+
+### A missing value changed the estimate
+
+Two rows each contained ten requests for the same model. The first reported 1,000 input tokens and the second left that cell blank. Converting the blank to zero produced an average of 50 tokens per call. There was no evidence for that average. The importer now asks for the missing count and identifies the row and field. It also checks for two headers that map to the same count.
+
+The new preview shows the combined monthly requests and rounded per-call counts before changing the draft. In Chrome, cancelling an import kept the previous $620 estimate. Confirming the [sample](public/usage-example.csv) yielded 50,000 calls costing $470 and 2,500 calls costing $15. The $485 total agrees with the raw token totals for this fixture. Rounding can introduce a difference for other files.
+
+### One call cannot warm its own cache
+
+With ten requests and nine deferred, the old calculation included the nine batched calls in its cache hit estimate. That credited $0.001704 to the single immediate call. Removing the credit changed the estimate from $0.047796 to $0.0495. The new [engine tests](tests/engine.test.ts) also check a 30-call example. Deferring ten of the 15 eligible calls leaves 20 immediate calls, with two writes and 18 reads. Checking all 16 splits independently confirmed the minimum cost of $0.1086.
+
+### Two workloads in one review
+
+The browser test supplied a simulated response with 40,000 immediate support chats and 200,000 overnight tagging requests. On reload the two jobs retained their separate batch settings and inferred fields. The app withheld the total until confirmation. This verifies the review interface. Evaluating the prompt itself still requires a live model.
+
 ## Next experiments
 
-- Evaluate intake on paired real-time and overnight workloads, including a question without a workload.
+- Compare the rounded estimate with an anonymized monthly usage export and quantify the difference.
+- Evaluate live intake on paired real-time and overnight workloads, including a question without a workload.
 - Verify report persistence across a PostgreSQL service restart and inspect a shared link from a signed-out browser.
 - Ask three API buyers to check one recommendation against their own cost assumptions. Record only approved quotes and the product decision each conversation changes.

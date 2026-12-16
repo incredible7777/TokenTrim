@@ -28,7 +28,8 @@ async function checkAccess(page: Page) {
 async function capture(name: string) {
   assert.equal((await page.locator('footer').innerText()).trim(), 'Methodology & privacy')
   await page.evaluate(() => document.fonts.ready)
-  await page.screenshot({ path: 'docs/' + name + '.png', fullPage: true })
+  const folder = process.env.REFRESH_SCREENSHOTS === '1' ? 'docs' : 'tmp'
+  await page.screenshot({ path: folder + '/' + name + '.png', fullPage: true })
   assert(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth))
 }
 try {
@@ -91,8 +92,21 @@ try {
             quality: 'balanced',
             task: 'chat',
           },
+          {
+            model: 'gpt-4o',
+            requests: 200000,
+            input: 500,
+            output: 25,
+            prefix: 0,
+            batch: 100,
+            quality: 'balanced',
+            task: 'extract',
+          },
         ],
-        inferred: [['input', 'output', 'batch', 'prefix', 'quality']],
+        inferred: [
+          ['input', 'output', 'batch', 'prefix', 'quality'],
+          ['input', 'output', 'quality', 'model', 'prefix', 'batch'],
+        ],
       },
     }),
   )
@@ -100,20 +114,46 @@ try {
   await button('Extract workloads').click()
   await button('Confirm workloads').waitFor()
   assert.equal(await page.locator('.amount').textContent(), '—')
-  assert.equal(await page.locator('.inferred').count(), 5)
+  assert.equal(await page.locator('.workload').nth(0).locator('.inferred').count(), 5)
+  assert.equal(await page.locator('.workload').nth(1).locator('.inferred').count(), 6)
+  await page.reload()
+  await button('Confirm workloads').waitFor()
+  assert.equal(await page.locator('.amount').textContent(), '—')
+  assert.deepEqual(
+    await page
+      .getByRole('slider', { name: 'Batch eligible' })
+      .evaluateAll((nodes) => nodes.map((n) => (n as HTMLInputElement).value)),
+    ['0', '100'],
+  )
   await button('Confirm workloads').click()
-  assert.match(await page.locator('.amount').innerText(), /320/)
+  assert.match(await page.locator('.amount').innerText(), /620\.00/)
   await button('My reports').click()
   await page.locator('dialog a').first().waitFor()
   await page.keyboard.press('Escape')
   await button('Import CSV').click()
+  await page.getByLabel('Upload usage CSV').setInputFiles({
+    name: 'missing.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('model,requests,input_tokens,output_tokens\ngpt-4o,10,,10'),
+  })
+  await page.getByRole('alert').filter({ hasText: 'input_tokens on row 2' }).waitFor()
+  assert.equal(await button('Import and review').count(), 0)
   await page.getByLabel('Upload usage CSV').setInputFiles('public/usage-example.csv')
+  await page.getByText('52,500 monthly requests').waitFor()
+  await checkAccess(page)
+  await page.screenshot({ path: 'tmp/import-preview.png' })
+  await button('Cancel').click()
+  assert.match(await page.locator('.amount').innerText(), /620\.00/)
+  await button('Import CSV').click()
+  await page.getByLabel('Upload usage CSV').setInputFiles('public/usage-example.csv')
+  await button('Import and review').click()
   await button('Confirm workloads').waitFor()
   assert.equal(
     await page.getByLabel('Requests / month', { exact: true }).first().inputValue(),
     '50,000',
   )
   await button('Confirm workloads').click()
+  assert.match(await page.locator('.amount').innerText(), /485\.00/)
   await button('Calculate savings').click()
   await page.getByText('Cost savings report').waitFor()
   assert.equal(await page.locator('.result-line').count(), 2)

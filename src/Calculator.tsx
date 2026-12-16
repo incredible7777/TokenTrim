@@ -37,6 +37,7 @@ import { limits, maxDescription, maxLines, type Review, type SavedReport } from 
 import { baseline, integer, money, calculate } from './engine'
 import { dateFormat, Dialog, Logo, read, remember, request, Wave, write, type Panel } from './ui'
 import { ReportView } from './Results'
+import { UsageImport } from './UsageImport'
 
 const initial: Review = { lines: [starter], inferred: [[]] }
 const draftKey = 'tt-draft-v1'
@@ -262,21 +263,6 @@ export function Calculator({ show }: { show: (panel: Panel) => void }) {
   const [message, setMessage] = useState('')
   const [text, setText] = useState(() => read('tt-description', ''))
   const [modal, setModal] = useState<'examples' | 'reset' | 'csv' | null>(null)
-  const [csvError, setCsvError] = useState('')
-  async function upload(file?: File) {
-    if (!file) return
-    try {
-      if (file.size > 1_000_000) throw new Error('Please choose a CSV smaller than 1 MB.')
-      const { importUsage } = await import('./csv')
-      setDraft(importUsage(await file.text()))
-      setReview(true)
-      setAi(false)
-      setMessage('')
-      setModal(null)
-    } catch (error) {
-      setCsvError((error as Error).message)
-    }
-  }
   const [fallback, setFallback] = useState<ReturnType<typeof calculate> | null>(null)
   useEffect(() => {
     write(draftKey, draft)
@@ -377,14 +363,7 @@ export function Calculator({ show }: { show: (panel: Panel) => void }) {
           <p>Estimate your API spend and find ways to save across models and providers.</p>
         </div>
         <div className="actions tools">
-          <button
-            className="secondary example"
-            disabled={busy}
-            onClick={() => {
-              setCsvError('')
-              setModal('csv')
-            }}
-          >
+          <button className="secondary example" disabled={busy} onClick={() => setModal('csv')}>
             <Database size={15} />
             Import CSV
           </button>
@@ -617,31 +596,16 @@ export function Calculator({ show }: { show: (panel: Panel) => void }) {
         </Dialog>
       )}
       {modal === 'csv' && (
-        <Dialog title="Import monthly usage" close={() => setModal(null)}>
-          <p>
-            Choose one month of OpenAI usage grouped by model. We’ll total requests and calculate
-            average token counts. This replaces your draft for review.
-          </p>
-          <p>Use columns model, num_model_requests, input_tokens and output_tokens.</p>
-          <a className="text-button" href="/usage-example.csv" download>
-            Download sample CSV
-          </a>
-          <input
-            aria-label="Upload usage CSV"
-            type="file"
-            accept=".csv,text/csv"
-            onChange={(e) => {
-              void upload(e.target.files?.[0])
-              e.target.value = ''
-            }}
-          />
-          <small>Up to 1 MB. Your file stays in your browser.</small>
-          {csvError && (
-            <p role="alert" className="notice">
-              {csvError}
-            </p>
-          )}
-        </Dialog>
+        <UsageImport
+          close={() => setModal(null)}
+          apply={(next) => {
+            setDraft(next)
+            setReview(true)
+            setAi(false)
+            setMessage('')
+            setModal(null)
+          }}
+        />
       )}
       {modal === 'reset' && (
         <Dialog title="Reset calculator?" close={() => setModal(null)}>

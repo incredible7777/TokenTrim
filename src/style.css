@@ -213,8 +213,54 @@ h1 {
 .tools {
   align-self: flex-end;
 }
-input[type='file'] {
-  padding: 9px !important;
+.csv-picker,
+.csv-summary strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.csv-picker {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.csv-picker:focus-within {
+  outline: 3px solid #2ab58e;
+  outline-offset: 3px;
+}
+.csv-picker input[type='file'] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  height: 100%;
+}
+.csv-summary {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.csv-summary h3 {
+  background: #e7f9f0;
+  color: var(--green);
+  font-size: 14px;
+  padding: 13px 14px;
+}
+.csv-summary > div {
+  border-top: 1px solid var(--line);
+  padding: 13px 14px;
+}
+.csv-summary .row {
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.csv-summary small {
+  display: block;
+  margin-top: 6px;
+}
+.csv-summary ~ .actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
 }
 .example svg:last-child {
   margin-left: 3px;

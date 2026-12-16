@@ -36,9 +36,23 @@ Run `npm ci` and `npm test` from the repository root. Each numbered case is also
 
 22. An in-memory HTTP flow handles missing keys, good and invalid simulated provider replies, a simulated timeout, an empty extraction with a 422 response, public lookup, mail payload, recipient limits and IP throttling. The test does not send email.
 
+## Regression cases added on 16 December
+
+23. The engine gives no cache credit when nine of ten calls run in a batch and one remains immediate.
+24. For 30 calls with 15 eligible for batching, the engine's chosen split matches the cheapest of all 16 integer splits.
+25. CSV intake identifies the field and row for blank, fractional or malformed token counts.
+26. CSV intake handles quoted thousands, dated model IDs, extra columns and zero-activity rows.
+27. CSV intake rejects duplicate, ambiguous and missing columns before adding totals.
+
+Cases 23–24 are in [engine.test.ts](tests/engine.test.ts). Cases 25–27 are in [intake.test.ts](tests/intake.test.ts).
+
 ## Browser and deployment
 
-With Chrome installed, run `npm run build` and `npm start`. In a second terminal run `npm run test:browser`. The script in scripts/browser.ts exercises the calculator and report in desktop and phone layouts, checks overflow and axe accessibility, opens sharing and contact, checks the PNG, toggles commitment, edits persisted lines, mocks AI failure and review, opens history and imports the sample CSV. It refreshes three README screenshots and creates example reports on the configured local service. To recreate the demo, run `npx playwright install ffmpeg` and `npm run demo`.
+With Chrome installed, run `npm run build` and `npm start`. In a second terminal run `npm run test:browser`. The [browser script](scripts/browser.ts) exercises desktop and phone layouts, checks overflow and axe accessibility, opens sharing and contact, checks the PNG, toggles commitment, edits persisted lines and opens history.
+
+The test simulates an intake failure and a two-workload response. It reloads before confirmation, checks that the estimate remains hidden, then confirms the $620 baseline. It checks a missing CSV value, previews 52,500 requests, cancels and verifies the $620 draft survived. A second import confirms the $485 sample and produces a two-line report.
+
+The script writes screenshots to `tmp/` and creates example reports on the local service. Set `REFRESH_SCREENSHOTS=1` when running the browser test to update the three README images. To recreate the demo, run `npx playwright install ffmpeg` and `npm run demo`.
 
 For a mobile audit run `npx lighthouse http://localhost:3000 --chrome-flags=--headless --only-categories=performance,accessibility,best-practices`. The local production calculator scored 94 performance, 100 accessibility and 100 best practices on 2026-12-15. Repeat with the public HTTPS URL. Targets are 85, 90 and 90 respectively. Local results do not certify the hosted site.
 
