@@ -48,6 +48,20 @@ With ten requests and nine deferred, the old calculation included the nine batch
 
 The browser test supplied a simulated response with 40,000 immediate support chats and 200,000 overnight tagging requests. On reload the two jobs retained their separate batch settings and inferred fields. The app withheld the total until confirmation. This verifies the review interface. Evaluating the prompt itself still requires a live model.
 
+## 2026-12-17 — Report availability and CSV rounding
+
+### A healthy response with an unusable database
+
+Closing an in-memory database caused report lookup to fail with “database is not open”. The health endpoint still returned HTTP 200 because it sent a constant value. It now runs a small read against the reports table. The test checks both an empty database and a closed one. The first returns 200 and the second returns 503. The response contains only a boolean, with caching disabled.
+
+### A new process opens the same report
+
+The [restart check](scripts/restart.ts) saved the support example with $15,228 in potential annual savings, added a fictional contact, and stopped the app. A new Node process opened the same SQLite file. The report matched the original JSON, the share page referenced the right URL and the card was 1200 × 630. The public JSON and HTML contained neither the email nor the company. CI repeats this sequence using PostgreSQL 16. This tests an application restart with persistent storage. Testing an outage of the database service itself is a separate exercise.
+
+### What half a token costs
+
+A synthetic GPT-4o export had one million requests, 100 million input tokens and 1.5 million output tokens. At catalog rates the raw totals cost $250 + $15 = $265. The calculator takes whole token counts, so rounding 1.5 to 2 raised the estimate to $270. With 1.4 output tokens per request, rounding down changed $264 to $260. The preview now shows a second amount when rounding changes the displayed cost. The original file and the preview prices stay out of the saved report.
+
 ## Next experiments
 
 - Compare the rounded estimate with an anonymized monthly usage export and quantify the difference.

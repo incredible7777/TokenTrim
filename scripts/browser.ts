@@ -138,8 +138,20 @@ try {
   })
   await page.getByRole('alert').filter({ hasText: 'input_tokens on row 2' }).waitFor()
   assert.equal(await button('Import and review').count(), 0)
+  await page.getByLabel('Upload usage CSV').setInputFiles({
+    name: 'rounded.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(
+      'model,requests,input_tokens,output_tokens\ngpt-4o,1000000,100000000,1500000',
+    ),
+  })
+  const preview = page.getByRole('region', { name: 'Usage preview' })
+  await preview.getByText('$265.00', { exact: true }).waitFor()
+  await preview.getByText(/Rounding to whole tokens.*\$270\.00/).waitFor()
   await page.getByLabel('Upload usage CSV').setInputFiles('public/usage-example.csv')
   await page.getByText('52,500 monthly requests').waitFor()
+  await preview.getByText('$485.00', { exact: true }).waitFor()
+  assert.equal(await preview.getByText(/Rounding to whole tokens/).count(), 0)
   await checkAccess(page)
   await page.screenshot({ path: 'tmp/import-preview.png' })
   await button('Cancel').click()

@@ -23,3 +23,14 @@ The assignment was received on 15 December 2026. Times are approximate active im
 **Stuck on:** Only the sample CSV was available. The two-workload browser check used a simulated response because no live AI key was configured. The hosted app and customer interviews are still pending.
 
 **Tomorrow:** Check rounding against an anonymized export if available. Compare a live extraction with the two-workload fixture when credentials are available. Test that saved reports survive a service restart.
+
+## Day 3 — 2026-12-17
+**Hours worked:** 0.09
+
+**Shipped today:** Made the health endpoint check report storage. Added an app restart test for SQLite and a disposable PostgreSQL service in CI. The CSV preview now shows the cost of the original totals and warns when whole-token rounding changes the estimate. All 30 local tests, the production build, the SQLite restart check and the Chrome flow passed.
+
+**Learned:** The old health endpoint returned success even with a closed database. After an app restart, the saved example retained its $15,228 annual savings estimate and the public page kept the test contact private. In a synthetic million-request import, rounding 1.5 output tokens to 2 added $5 to the estimate.
+
+**Stuck on:** Only sample and synthetic exports were available. Live intake, hosted checks and customer interviews still need real inputs.
+
+**Tomorrow:** Test how the calculator handles an interrupted report save. Check whether retrying preserves the workload, creates a usable link and keeps the original report intact.

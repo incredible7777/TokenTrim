@@ -1,6 +1,9 @@
 import Papa from 'papaparse'
 import { catalog, starter, type Workload } from './catalog.ts'
 import { limits, maxLines, type Review } from './contracts.ts'
+import { baseline } from './engine.ts'
+
+export type UsagePreview = Review & { fromTotals: number; fromAverages: number }
 
 const headings = {
   model: ['model', 'snapshot_id'],
@@ -20,7 +23,7 @@ function count(raw: string, field: string, row: number) {
 }
 
 // One month of aggregate usage. Aggregate raw totals before rounding per-call averages.
-export function importUsage(text: string): Review {
+export function importUsage(text: string): UsagePreview {
   const { data, errors } = Papa.parse<string[]>(text, {
     skipEmptyLines: 'greedy',
   })
@@ -91,5 +94,23 @@ export function importUsage(text: string): Review {
     )
   )
     throw new Error('Usage exceeds supported limits or has empty token counts.')
-  return { lines, inferred: lines.map(() => ['task', 'quality', 'prefix', 'batch']) }
+  let fromTotals = 0
+  let fromAverages = 0
+  for (const line of lines) {
+    const totals = groups.get(line.model)!
+    // Price the whole month's tokens once, before rounding per-call counts.
+    fromTotals += baseline({
+      ...line,
+      input: totals.input,
+      output: totals.output,
+      requests: 1,
+    }).total
+    fromAverages += baseline(line).total
+  }
+  return {
+    lines,
+    inferred: lines.map(() => ['task', 'quality', 'prefix', 'batch']),
+    fromTotals,
+    fromAverages,
+  }
 }

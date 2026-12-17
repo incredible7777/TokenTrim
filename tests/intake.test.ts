@@ -67,6 +67,22 @@ test('CSV rejects unsupported models and broken totals', () => {
   for (const row of ['other,5,100,20', 'gpt-4o,1,-1,20', 'gpt-4o,0,5,6'])
     assert.throws(() => importUsage('model,requests,input_tokens,output_tokens\n' + row))
 })
+test('CSV preview compares monthly token totals with per-call rounding in both directions', () => {
+  const csv = 'model,requests,input_tokens,output_tokens\ngpt-4o,1000000,100000000,'
+  const up = importUsage(csv + '1500000')
+  assert.equal(up.fromTotals, 265)
+  assert.equal(up.fromAverages, 270)
+  const down = importUsage(csv + '1400000')
+  assert.equal(down.fromTotals, 264)
+  assert.equal(down.fromAverages, 260)
+})
+test('CSV preview adds distinct model prices after combining rows for the same model', () => {
+  const preview = importUsage(
+    'model,requests,input_tokens,output_tokens\ngpt-4o,500000,50000000,750000\ngpt-4o,500000,50000000,250000\ngpt-6.2-sol,50000,110000000,25000000',
+  )
+  assert.equal(preview.fromTotals, 730)
+  assert.equal(preview.fromAverages, 730)
+})
 test('blank or malformed counts cannot silently lower a combined average', () => {
   for (const input of ['', ' ', '0x10', '2e4', '"1,50"', '1.25']) {
     assert.throws(

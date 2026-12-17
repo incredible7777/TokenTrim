@@ -46,6 +46,18 @@ Run `npm ci` and `npm test` from the repository root. Each numbered case is also
 
 Cases 23–24 are in [engine.test.ts](tests/engine.test.ts). Cases 25–27 are in [intake.test.ts](tests/intake.test.ts).
 
+## Regression cases added on 17 December
+
+28. [API readiness](tests/api.test.ts) returns an uncached 200 for an empty reports table and a 503 with only a false readiness flag after storage closes.
+29. [CSV intake](tests/intake.test.ts) compares raw token costs with rounded per-call estimates for both upward and downward rounding.
+30. The CSV preview combines rows for the same model before rounding and applies the correct rates to the second model.
+
+## Restart check
+
+Run `npm run build` and `npm run test:restart`. The [restart script](scripts/restart.ts) launches two successive Node processes on random loopback ports. The first saves a report and a fictional contact with email delivery disabled. The second checks readiness, the complete JSON snapshot, the report page's canonical sharing URL and the 1200 × 630 PNG. It checks that the contact is absent from the public JSON and HTML.
+
+Locally this uses a temporary SQLite database. GitHub Actions also supplies a disposable PostgreSQL 16 service on a random port. The script never reads the developer's `.env` or forwards the real database URL or provider keys. The app restarts between checks while storage remains available. A real hosting failover still needs a separate check.
+
 ## Browser and deployment
 
 With Chrome installed, run `npm run build` and `npm start`. In a second terminal run `npm run test:browser`. The [browser script](scripts/browser.ts) exercises desktop and phone layouts, checks overflow and axe accessibility, opens sharing and contact, checks the PNG, toggles commitment, edits persisted lines and opens history.

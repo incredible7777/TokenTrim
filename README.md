@@ -47,6 +47,8 @@ The default calculator is prefilled. Try **Load example → Engineering team** f
 
 Try the [sample file](public/usage-example.csv). The preview should show 52,500 requests across two models. **Cancel** keeps your draft. Choose **Import and review** to replace it, check the rounded per-call averages and task settings, then confirm. The sample's baseline is $485 per month.
 
+The preview prices the original token totals at the catalog's list rates. If rounding the averages to whole tokens changes the displayed cost, the preview also shows the estimate the calculator will use. Neither figure includes account-specific discounts.
+
 ## Configuration
 
 The manual workflow, local reports, CSV and social cards run without a .env file. To enable services locally, copy `.env.example` to `.env`, fill only the variables needed, then restart. Keep keys in server environment variables.
@@ -54,6 +56,7 @@ The manual workflow, local reports, CSV and social cards run without a .env file
 | Variable | Use |
 |---|---|
 | PORT | Defaults to 3000 locally. Hosting platforms supply a port. |
+| SQLITE_PATH | Optional local database path. Defaults to `data/tokentrim.sqlite`. Keep it outside public assets and source control. |
 | DATABASE_URL | A TLS-enabled PostgreSQL connection string for hosting. Omit for local SQLite. Tables are created automatically. |
 | PUBLIC_URL | Canonical HTTPS origin including the scheme. On Render leave unset to use RENDER_EXTERNAL_URL. Do not copy the example localhost URL into production. |
 | NODE_ENV | Set to production online. Hosted mode refuses to start without PostgreSQL and HTTPS. |
@@ -70,14 +73,14 @@ The frontend and API run together as a Node web service. A static upload of `dis
 2. Create a PostgreSQL database, for example on [Neon](https://neon.com/docs/connect/connect-from-any-app). Copy the pooled connection string with TLS enabled. The connection role needs permission to create tables in its schema.
 3. In [Render](https://dashboard.render.com/), choose **New → Blueprint**, connect the repository and use [render.yaml](render.yaml). Enter DATABASE_URL when prompted. [Render provides the service URL](https://render.com/docs/environment-variables) automatically. For a manual [Node web service](https://render.com/docs/deploy-node-express-app) use the build command `npm ci --include=dev && npm run build`, start command `npm start`, Node 22.23.2, NODE_ENV=production and the settings above.
 4. Add OPENAI_API_KEY, RESEND_API_KEY and EMAIL_FROM in the hosting dashboard for the full intake and mail flow. Save changes and deploy. Use the assigned HTTPS origin as PUBLIC_URL if using another host or a custom domain. Confirm proxy settings.
-5. Visit `/api/health`, calculate a report and open its URL in a private window. Confirm the preview image URL works, email reaches a test inbox you control, and the report survives a restart. Run mobile Lighthouse against the live URL. Add that URL above and check GitHub Actions on main.
+5. Visit `/api/health` and expect HTTP 200 with `{"ok":true}`. A 503 means the server could not read the reports table. Calculate a report and open its URL in a private window. Confirm the preview image URL works, email reaches a test inbox you control, and the report survives a restart. Run mobile Lighthouse against the live URL. Add that URL above and check GitHub Actions on main.
 
 For other hosts run the same Node commands with persistent PostgreSQL and an HTTPS reverse proxy. A free host may take longer on its first request after sleeping.
 
 ## Decisions
 
 1. **React, TypeScript and Vite** keep form state, field review and client validation maintainable. Express serves the small amount of dynamic HTML that link previews need. The full interactive view needs JavaScript.
-2. **SQLite locally and PostgreSQL online** remove local setup friction while keeping quotas and snapshots shared across production instances. Both adapters need testing.
+2. **SQLite locally and PostgreSQL online** remove local setup friction while keeping quotas and snapshots shared across production instances. CI checks report persistence across app restarts with both adapters.
 3. **One AI boundary** lets a model infer missing fields. It cannot set a price. Users explicitly review guesses, which adds a step but prevents hidden assumptions.
 4. **Conservative discount ordering** compares switching with partial routing and avoids stacking batch and caching on a request. Some providers support combinations that could save more.
 5. **Immutable, unlisted reports** make links usable by teammates without sign-in. Anyone with the link can see usage. Contact data lives separately. Changing the commitment creates a new snapshot.
@@ -90,6 +93,7 @@ npm run lint
 npm run typecheck
 npm test
 npm run build
+npm run test:restart
 ```
 
 See [TESTS.md](TESTS.md) for browser checks. Run `npm run docs` to regenerate [pricing](PRICING_SOURCES.md), [model tiers](MODEL_TIERS.md) and [prompts](PROMPTS.md) from source. Review the [architecture](ARCHITECTURE.md) before changing quotas or storage.
