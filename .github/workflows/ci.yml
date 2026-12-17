@@ -8,6 +8,20 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: tokentrim
+          POSTGRES_PASSWORD: ci_only
+          POSTGRES_DB: tokentrim_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U tokentrim -d tokentrim_test"
+          --health-interval 3s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -21,3 +35,6 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: npm run test:restart
+        env:
+          TEST_POSTGRES_PORT: ${{ job.services.postgres.ports[5432] }}

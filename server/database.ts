@@ -7,8 +7,15 @@ import type { SavedReport } from '../src/contracts.ts'
 type Value = string | number
 export async function openDatabase(url = process.env.DATABASE_URL, file = 'data/tokentrim.sqlite') {
   const pool = url
-    ? new pg.Pool({ connectionString: url, max: 5, connectionTimeoutMillis: 6000 })
+    ? new pg.Pool({
+        connectionString: url,
+        max: 5,
+        connectionTimeoutMillis: 6000,
+        query_timeout: 6000,
+      })
     : null
+  // The pool replaces disconnected idle clients. Keep the process alive during a DB restart.
+  pool?.on('error', () => console.warn('Lost an idle PostgreSQL connection.'))
   if (!pool && file !== ':memory:') mkdirSync(dirname(file), { recursive: true })
   const db = pool ? null : new DatabaseSync(file)
   db?.exec('PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;')
@@ -32,6 +39,9 @@ export async function openDatabase(url = process.env.DATABASE_URL, file = 'data/
     'CREATE TABLE IF NOT EXISTS quotas(bucket TEXT PRIMARY KEY, used INTEGER NOT NULL, expires BIGINT NOT NULL)',
   )
   return {
+    async checkReports() {
+      await query('SELECT 1 FROM reports LIMIT 1')
+    },
     async save(snapshot: SavedReport) {
       await query('INSERT INTO reports(id,snapshot) VALUES (?,?)', [
         snapshot.id,

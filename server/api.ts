@@ -25,8 +25,14 @@ export function api(db: Database, origin: string, env: NodeJS.ProcessEnv = proce
       }
       next()
     }
-  router.get('/health', (_req, res) => {
-    res.json({ ok: true })
+  router.get('/health', async (_req, res) => {
+    res.set('Cache-Control', 'no-store')
+    try {
+      await db.checkReports()
+      res.json({ ok: true })
+    } catch {
+      res.status(503).json({ ok: false })
+    }
   })
   router.post('/reports', limit('report', 90), async (req, res) => {
     const parsed = reportInput.safeParse(req.body)

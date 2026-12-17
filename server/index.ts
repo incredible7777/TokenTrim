@@ -13,7 +13,7 @@ const origin = new URL(
 ).origin
 if (hosted && (!process.env.DATABASE_URL || !origin.startsWith('https://')))
   throw new Error('Hosted mode requires DATABASE_URL and a public HTTPS URL.')
-const db = await openDatabase()
+const db = await openDatabase(process.env.DATABASE_URL, process.env.SQLITE_PATH || undefined)
 const app = express()
 app.disable('x-powered-by')
 app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS || 0))
@@ -32,7 +32,9 @@ app.use((_req, res, next) => {
 app.use('/api', express.json({ limit: '12kb' }), api(db, origin))
 const server = app.listen(port, hosted ? '0.0.0.0' : '127.0.0.1', (err) => {
   if (err) throw err
-  console.log('TokenTrim listening on ' + origin)
+  const address = server.address()
+  const local = !hosted && address && typeof address !== 'string'
+  console.log('TokenTrim listening on ' + (local ? 'http://localhost:' + address.port : origin))
 })
 const vite = dev
   ? await (

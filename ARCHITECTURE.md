@@ -25,6 +25,10 @@ The summary estimates uncached synchronous spend. The client submits only typed 
 
 Express serves metadata to crawlers and a 1200 × 630 social card rendered by resvg with a packaged font. Robots are asked to skip report pages. The unpredictable URL is a bearer link. Anyone with it can read volumes and models. The separate leads table receives email and optional company, role, band and intent after a report exists. The report handler never queries this table. The server calls Resend with a fixed subject and trusted origin, then stores the delivery status. A provider outage leaves the report usable. The application currently retains saved reports and leads until operator deletion. Define retention and a deletion channel before collecting real business contacts.
 
+## Storage availability
+
+The hosting health check at `/api/health` runs a read against the reports table and returns an uncached readiness flag. An empty table is healthy. Failed reads return HTTP 503 without database details. PostgreSQL connection acquisition and query execution have separate six-second timeouts. The pool handles lost idle connections so a later check can reconnect. A successful read alone cannot prove write access, so the restart test also saves a report, records a contact and opens the report again from a new process.
+
 ## Why this stack
 
 A small interactive calculator benefits from React's composable controls. TypeScript shares the cost engine between the browser and Node. Zod validates unknown external data. Vite emits cacheable static assets with a lazy CSV parser. One Express service keeps the API, social previews and UI on the same origin. Local SQLite needs no account. A small parameterized SQL adapter uses PostgreSQL for durable cloud storage and atomic cross-instance quotas.

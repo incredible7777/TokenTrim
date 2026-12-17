@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src server tests scripts",
     "test": "node --import tsx --test tests/*.test.ts",
+    "test:restart": "node --import tsx scripts/restart.ts",
     "docs": "tsx scripts/docs.ts",
     "check:docs": "tsx scripts/check-docs.ts",
     "test:browser": "tsx scripts/browser.ts",
