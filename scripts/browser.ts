@@ -15,6 +15,24 @@ page.on('pageerror', (err) => console.error(err.message))
 await mkdir('docs', { recursive: true })
 await mkdir('tmp', { recursive: true })
 const button = (name: string) => page.getByRole('button', { name, exact: true })
+// Forward a real write to the local server, then lose just its response.
+async function interruptSave(action: () => Promise<void>) {
+  let id = ''
+  await page.route(
+    '**/api/reports',
+    async (route) => {
+      const stored = await route.fetch()
+      assert.equal(stored.status(), 201)
+      id = (await stored.json()).id
+      await route.abort('connectionreset')
+    },
+    { times: 1 },
+  )
+  await action()
+  await button('Retry saving').waitFor()
+  assert.match(id, /^[a-f0-9]{32}$/)
+  return id
+}
 async function checkAccess(page: Page) {
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
@@ -40,8 +58,30 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   await capture('mobile')
   await page.setViewportSize({ width: 1440, height: 1000 })
-  await button('Calculate savings').click()
+  const firstId = await interruptSave(() => button('Calculate savings').click())
+  assert.equal(await button('Share').count(), 0)
+  assert.equal(await button('Save report').count(), 0)
+  assert.match(await page.locator('.highlights').innerText(), /15,228\.00/)
+  await checkAccess(page)
+  await page.route(
+    '**/api/reports/' + firstId,
+    (route) =>
+      route.fulfill({
+        status: 502,
+        contentType: 'text/html',
+        body: '<p>Proxy unavailable</p>',
+      }),
+    { times: 1 },
+  )
+  await button('Retry saving').click()
+  await page.waitForURL(base + '/r/' + firstId)
+  await button('Retry opening report').waitFor()
+  assert.match(await page.getByRole('alert').innerText(), /response was incomplete/)
+  await button('Retry opening report').click()
   await page.getByText('Cost savings report').waitFor()
+  await button('My reports').click()
+  assert.equal(await page.locator('dialog .recent').count(), 1)
+  await page.keyboard.press('Escape')
   await capture('report')
   await checkAccess(page)
   const url = page.url()
@@ -61,10 +101,31 @@ try {
   await page.setViewportSize({ width: 375, height: 800 })
   await page.screenshot({ path: 'tmp/mobile-report.png', fullPage: true })
   assert(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth))
+  const changedId = await interruptSave(() => page.getByRole('switch').click())
+  assert.notEqual(changedId, firstId)
+  assert.equal(page.url(), url)
+  assert.equal(await page.getByRole('switch').isChecked(), false)
+  await page.screenshot({ path: 'tmp/mobile-retry.png' })
+  await page.reload()
   await page.getByRole('switch').click()
-  await page.waitForURL((x) => x.href !== url)
+  await page.waitForURL(base + '/r/' + changedId)
   await page.getByText('Cost savings report').waitFor()
   assert(await page.getByRole('switch').isChecked())
+  const visitor = await browser.newContext({ viewport: { width: 375, height: 800 } })
+  try {
+    const shared = await visitor.newPage()
+    shared.setDefaultTimeout(6000)
+    await shared.goto(page.url())
+    await shared.getByText('Cost savings report').waitFor()
+    assert(await shared.getByRole('switch').isChecked())
+    assert.match(await shared.locator('.highlights').innerText(), /64\.80/)
+    await shared.getByRole('button', { name: 'My reports' }).click()
+    assert.equal(await shared.locator('dialog .recent').count(), 0)
+  } finally {
+    await visitor.close()
+  }
+  const original = await page.request.get(base + '/api/reports/' + firstId)
+  assert.equal((await original.json()).report.committed, false)
   await button('Edit workloads').click()
   await button('Duplicate workload 1').click()
   await page.getByLabel('Provider', { exact: true }).nth(1).selectOption('Mistral')
@@ -166,7 +227,13 @@ try {
   )
   await button('Confirm workloads').click()
   assert.match(await page.locator('.amount').innerText(), /485\.00/)
+  await page.route('**/api/reports', (route) => route.abort(), { times: 1 })
   await button('Calculate savings').click()
+  await button('Retry saving').waitFor()
+  assert.equal(await page.locator('.result-line').count(), 2)
+  assert.match(await page.locator('.highlights').innerText(), /485\.00/)
+  await button('Retry saving').click()
+  await page.waitForURL('**/r/*')
   await page.getByText('Cost savings report').waitFor()
   assert.equal(await page.locator('.result-line').count(), 2)
   console.log('Browser flow passed')

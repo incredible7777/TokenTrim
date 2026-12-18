@@ -34,3 +34,14 @@ The assignment was received on 15 December 2026. Times are approximate active im
 **Stuck on:** Only sample and synthetic exports were available. Live intake, hosted checks and customer interviews still need real inputs.
 
 **Tomorrow:** Test how the calculator handles an interrupted report save. Check whether retrying preserves the workload, creates a usable link and keeps the original report intact.
+
+## Day 4 — 2026-12-18
+**Hours worked:** 0.09
+
+**Shipped today:** Fixed duplicate reports after an interrupted save. Added retry controls for opening a link and saving a discount change. All 33 tests, the production build, the local SQLite restart check and the Chrome flow passed.
+
+**Learned:** The server can finish writing a report even when the browser sees a connection error. Two identical attempts used to create two links. With the fix, six simultaneous attempts using one key returned the same snapshot. A fresh Chrome session opened the recovered $64.80 monthly estimate with no history from the author. The original report still showed $81.
+
+**Stuck on:** The browser checks used localhost. A public deployment, live provider checks, an anonymized usage export and customer feedback are still pending.
+
+**Tomorrow:** Check keyboard navigation and mobile layouts at narrow widths. Test whether someone can review a long multi-workload report and copy its link without a mouse.

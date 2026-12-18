@@ -21,9 +21,15 @@ flowchart LR
 
 React maintains at most eight workloads. The draft, raw description, review state and 25 recent report links stay in local storage. A provider is derived from a catalog ID. CSV aggregation runs on the client. AI sends only the description to our server. The server requests strict structured output and validates it again. Failure preserves the manual form. Successful extraction hides costs until confirmation. Neither the original prose nor a CSV file is written into report storage.
 
-The summary estimates uncached synchronous spend. The client submits only typed workload parameters and the commitment flag. The API rejects unknown fields, recalculates from its own catalog and stores the complete result under a random UUID. If saving fails the browser can display a local estimate and retry. A report contains its pricing snapshot and date, so historical links retain the original numbers. Editing or changing a discount creates a fresh report with current rates.
+The summary estimates uncached synchronous spend. The request body contains typed workload parameters and the commitment flag. The API rejects unknown fields, recalculates from its own catalog and stores the complete result under a 32-character hexadecimal ID. A report contains its pricing snapshot and date, so historical links retain the original numbers. Editing or changing a discount creates a fresh report with current rates.
 
 Express serves metadata to crawlers and a 1200 × 630 social card rendered by resvg with a packaged font. Robots are asked to skip report pages. The unpredictable URL is a bearer link. Anyone with it can read volumes and models. The separate leads table receives email and optional company, role, band and intent after a report exists. The report handler never queries this table. The server calls Resend with a fixed subject and trusted origin, then stores the delivery status. A provider outage leaves the report usable. The application currently retains saved reports and leads until operator deletion. Define retention and a deletion channel before collecting real business contacts.
+
+## Recovering a save
+
+The browser generates a random UUIDv4 as the `Idempotency-Key` for a new report. Until the server confirms the save, the tab retains the key and a SHA-256 digest of the page path, workloads and commitment flag in session storage. Only the last pending save is kept. If storage is blocked, in-memory retries work until the page closes or reloads. Different inputs start a new save.
+
+The server hashes the prefix `report:` and the normalized key, then takes the first 32 hex characters as the public ID. A single insert uses the primary key to prevent concurrent requests from overwriting each other. The first write returns 201. On a conflict the server checks the original workloads and commitment flag, returning the stored snapshot with 200 for a match or 409 for different inputs. Invalid keys return 400. Clients that omit the header still get independent IDs. Every attempt counts toward the hourly limit.
 
 ## Storage availability
 

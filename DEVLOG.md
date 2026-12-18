@@ -62,6 +62,20 @@ The [restart check](scripts/restart.ts) saved the support example with $15,228 i
 
 A synthetic GPT-4o export had one million requests, 100 million input tokens and 1.5 million output tokens. At catalog rates the raw totals cost $250 + $15 = $265. The calculator takes whole token counts, so rounding 1.5 to 2 raised the estimate to $270. With 1.4 output tokens per request, rounding down changed $264 to $260. The preview now shows a second amount when rounding changes the displayed cost. The original file and the preview prices stay out of the saved report.
 
+## 2026-12-18 — Interrupted saves
+
+### One calculation, two links
+
+Repeating the same request against a temporary database returned two HTTP 201 responses. Both IDs were readable. A timeout after a completed write could therefore leave a separate report behind each time someone clicked retry.
+
+The [save endpoint](server/api.ts) now uses a key that stays constant for retries of the same calculation. A single database insert decides which request creates the report. In the [concurrency test](tests/api.test.ts), one attempt created the snapshot and five received the original. Changing the commitment flag or request count with that key returned 409 and left the original intact. The restart test confirmed that the SQLite result also survives a new Node process.
+
+### Two different interruptions
+
+The [Chrome check](scripts/browser.ts) forwarded the support example to the local server, waited for a successful write and then dropped its response. Retrying recovered that exact ID and added one history entry. An HTML error while loading the report was recoverable with a second read. For the $485 CSV example, Chrome blocked the request before it reached the server. Both workloads remained in the local estimate and the retry created a two-line report.
+
+On a 375-pixel screen, Chrome dropped the reply to a committed-capacity change. The original link kept its $81 monthly estimate. After reloading the tab, repeating the change recovered the already-saved $64.80 version. A fresh browser context opened that link with no local history. This used localhost. The public URL still needs testing.
+
 ## Next experiments
 
 - Compare the rounded estimate with an anonymized monthly usage export and quantify the difference.

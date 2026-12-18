@@ -49,6 +49,12 @@ Try the [sample file](public/usage-example.csv). The preview should show 52,500 
 
 The preview prices the original token totals at the catalog's list rates. If rounding the averages to whole tokens changes the displayed cost, the preview also shows the estimate the calculator will use. Neither figure includes account-specific discounts.
 
+### If the connection drops
+
+Choose **Retry saving** in the same tab. If the server already saved the calculation, the retry opens its original link. If the request never arrived, the retry saves the local estimate. Sharing and email become available once the server confirms the save.
+
+When a discount change fails, the old link still shows the original numbers. Retry to open the updated version. If a link fails to load, **Retry opening report** reads it again without creating a new one. The tab remembers only the most recent unconfirmed save. Closing the tab or changing the inputs can start a separate save.
+
 ## Configuration
 
 The manual workflow, local reports, CSV and social cards run without a .env file. To enable services locally, copy `.env.example` to `.env`, fill only the variables needed, then restart. Keep keys in server environment variables.

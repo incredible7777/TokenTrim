@@ -17,7 +17,7 @@ import {
 import { checked, tasks, qualities, tiers } from './catalog'
 import { bands, type SavedReport } from './contracts'
 import { integer, leverKeys, levers, money, type Report } from './engine'
-import { dateFormat, Dialog, Logo, remember, request, Wave, write, type Panel } from './ui'
+import { dateFormat, Dialog, Logo, saveReport, request, Wave, write, type Panel } from './ui'
 
 type Intent = 'save' | 'alerts' | 'call'
 const titles = {
@@ -314,7 +314,7 @@ export function ReportView({ report, edit, toggle, show, busy, saved }: ViewProp
   return (
     <>
       <div className="report-top row">
-        <button onClick={edit} className="back">
+        <button onClick={edit} className="back" disabled={busy}>
           <ArrowLeft size={17} />
           Edit workloads
         </button>
@@ -460,17 +460,29 @@ export function Results({ id, show }: { id: string; show: (p: Panel) => void }) 
   const [saved, setSaved] = useState<SavedReport>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     request<SavedReport>('reports/' + id)
       .then(setSaved)
       .catch((e) => setError(e.message))
-  }, [id])
+  }, [id, attempt])
   if (!saved)
     return (
       <div className="empty">
         {error ? (
           <>
-            <h2>{error}</h2>
+            <h2 role="alert">{error}</h2>
+            <p>
+              <button
+                className="secondary"
+                onClick={() => {
+                  setError('')
+                  setAttempt(attempt + 1)
+                }}
+              >
+                Retry opening report
+              </button>
+            </p>
             <a href="/">Return to calculator</a>
           </>
         ) : (
@@ -488,19 +500,21 @@ export function Results({ id, show }: { id: string; show: (p: Panel) => void }) 
   async function toggle() {
     setBusy(true)
     try {
-      const next = await request<SavedReport>('reports', { lines, committed: !report.committed })
-      remember(next)
-      location.assign('/r/' + next.id)
+      await saveReport(lines, !report.committed)
     } catch (error) {
       setError((error as Error).message)
       setBusy(false)
+      window.scrollTo(0, 0)
     }
   }
   return (
     <>
       {error && (
         <p role="alert" className="notice">
-          {error}
+          {error} Your original report is unchanged.{' '}
+          <button onClick={toggle} disabled={busy}>
+            {busy ? 'Saving…' : 'Retry saving'}
+          </button>
         </p>
       )}
       <ReportView {...{ report, saved, show, busy, toggle, edit }} />

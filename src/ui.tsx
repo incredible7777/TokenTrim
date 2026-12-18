@@ -6,7 +6,7 @@ import google from '@lobehub/icons-static-svg/icons/gemini-color.svg'
 import mistral from '@lobehub/icons-static-svg/icons/mistral-color.svg'
 import deepseek from '@lobehub/icons-static-svg/icons/deepseek-color.svg'
 import together from '@lobehub/icons-static-svg/icons/together-color.svg'
-import { catalog, providers, sources, checked, type Provider } from './catalog'
+import { catalog, providers, sources, checked, type Provider, type Workload } from './catalog'
 import type { SavedReport } from './contracts'
 import { money } from './engine'
 
@@ -28,19 +28,24 @@ export const dateFormat = (date: string) =>
     year: 'numeric',
     timeZone: 'UTC',
   })
-export async function request<T>(path: string, data?: unknown): Promise<T> {
+export async function request<T>(path: string, data?: unknown, key?: string): Promise<T> {
   let response
   try {
     response = await fetch('/api/' + path, {
       method: data ? 'POST' : 'GET',
       signal: AbortSignal.timeout(18000),
-      headers: data ? { 'Content-Type': 'application/json' } : {},
+      headers: data
+        ? { 'Content-Type': 'application/json', ...(key && { 'Idempotency-Key': key }) }
+        : {},
       body: data ? JSON.stringify(data) : undefined,
     })
   } catch {
     throw new Error('Unable to reach the server. Check your connection.')
   }
-  const json = await response.json()
+  const json = await response.json().catch(() => {
+    throw new Error('The server response was incomplete. Please try again.')
+  })
+  if (!json || typeof json !== 'object') throw new Error('The server response was incomplete.')
   if (!response.ok) throw new Error(json.error || 'Something went wrong. Please try again.')
   return json
 }
@@ -60,7 +65,7 @@ export function write(key: string, data: unknown) {
 }
 type Recent = Pick<SavedReport, 'created' | 'id'> & { annual: number; name: string }
 const key = 'tt-history-v1'
-export function remember({ id, created, report }: SavedReport) {
+function remember({ id, created, report }: SavedReport) {
   const name = report.results.map((line) => line.current.name).join(', ')
   write(
     key,
@@ -69,6 +74,41 @@ export function remember({ id, created, report }: SavedReport) {
       ...read<Recent[]>(key, []).filter((r) => r.id !== id),
     ].slice(0, 25),
   )
+}
+
+const pendingKey = 'tt-pending-save-v1'
+let pending: { fingerprint: string; key: string } | null = null
+
+// Remember only the last unconfirmed save in this tab, including across reloads.
+export async function saveReport(lines: Workload[], committed: boolean) {
+  const input = { lines, committed }
+  const bytes = new TextEncoder().encode(JSON.stringify([location.pathname, input]))
+  const digest = await crypto.subtle.digest('SHA-256', bytes)
+  const fingerprint = btoa(String.fromCharCode(...new Uint8Array(digest)))
+  if (!pending) {
+    try {
+      pending = JSON.parse(sessionStorage.getItem(pendingKey) ?? 'null')
+    } catch {
+      // In private browsing the in-memory key still covers retries on this page.
+    }
+  }
+  if (pending?.fingerprint !== fingerprint || typeof pending.key !== 'string') {
+    pending = { fingerprint, key: crypto.randomUUID() }
+    try {
+      sessionStorage.setItem(pendingKey, JSON.stringify(pending))
+    } catch {
+      /* Storage may be disabled. */
+    }
+  }
+  const result = await request<SavedReport>('reports', input, pending.key)
+  remember(result)
+  pending = null
+  try {
+    sessionStorage.removeItem(pendingKey)
+  } catch {
+    /* Storage may be disabled. */
+  }
+  location.assign('/r/' + result.id)
 }
 export function Dialog({
   title,

@@ -33,9 +33,9 @@ import {
   type Provider,
   type Workload,
 } from './catalog'
-import { limits, maxDescription, maxLines, type Review, type SavedReport } from './contracts'
+import { limits, maxDescription, maxLines, type Review } from './contracts'
 import { baseline, integer, money, calculate } from './engine'
-import { dateFormat, Dialog, Logo, read, remember, request, Wave, write, type Panel } from './ui'
+import { dateFormat, Dialog, Logo, read, saveReport, request, Wave, write, type Panel } from './ui'
 import { ReportView } from './Results'
 import { UsageImport } from './UsageImport'
 
@@ -312,14 +312,12 @@ export function Calculator({ show }: { show: (panel: Panel) => void }) {
     setBusy(true)
     setMessage('')
     try {
-      const result = await request<SavedReport>('reports', { lines, committed })
-      remember(result)
-      location.assign('/r/' + result.id)
+      await saveReport(lines, committed)
     } catch (error) {
       setFallback(calculate(lines, committed))
       setMessage(
         (error as Error).message +
-          ' Your local estimate is available, but sharing and email need a saved report.',
+          ' This estimate is available locally. Retry to get a shareable link.',
       )
       setBusy(false)
       window.scrollTo(0, 0)
@@ -331,7 +329,7 @@ export function Calculator({ show }: { show: (panel: Panel) => void }) {
         <p className="notice" role="alert">
           {message}{' '}
           <button onClick={() => submit(fallback.committed)} disabled={busy}>
-            Retry saving
+            {busy ? 'Saving…' : 'Retry saving'}
           </button>
         </p>
         <ReportView
@@ -379,7 +377,7 @@ export function Calculator({ show }: { show: (panel: Panel) => void }) {
         </div>
       </div>
       <div className="workspace">
-        <div className="panel editor">
+        <div className="panel editor" inert={busy && !ai}>
           <div className="row tabs">
             <button
               className={!ai ? 'active' : ''}

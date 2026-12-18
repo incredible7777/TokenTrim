@@ -52,17 +52,27 @@ Cases 23–24 are in [engine.test.ts](tests/engine.test.ts). Cases 25–27 are i
 29. [CSV intake](tests/intake.test.ts) compares raw token costs with rounded per-call estimates for both upward and downward rounding.
 30. The CSV preview combines rows for the same model before rounding and applies the correct rates to the second model.
 
+## Regression cases added on 18 December
+
+31. Six concurrent saves with one key return one 201 and five 200 responses. All six snapshots match, and the public response omits the key.
+32. Reusing a key with a changed workload or commitment flag returns 409. A fresh key creates a distinct report while the original stays unchanged.
+33. Invalid keys return 400. Two saves without keys still get independent links.
+
+These cases run in [api.test.ts](tests/api.test.ts).
+
 ## Restart check
 
 Run `npm run build` and `npm run test:restart`. The [restart script](scripts/restart.ts) launches two successive Node processes on random loopback ports. The first saves a report and a fictional contact with email delivery disabled. The second checks readiness, the complete JSON snapshot, the report page's canonical sharing URL and the 1200 × 630 PNG. It checks that the contact is absent from the public JSON and HTML.
 
-Locally this uses a temporary SQLite database. GitHub Actions also supplies a disposable PostgreSQL 16 service on a random port. The script never reads the developer's `.env` or forwards the real database URL or provider keys. The app restarts between checks while storage remains available. A real hosting failover still needs a separate check.
+After the restart, the script also repeats the original save with the same key. It expects 200 and the exact original snapshot. Locally this uses a temporary SQLite database. GitHub Actions also supplies a disposable PostgreSQL 16 service on a random port. The script never reads the developer's `.env` or forwards the real database URL or provider keys. The app restarts between checks while storage remains available. A real hosting failover still needs a separate check.
 
 ## Browser and deployment
 
 With Chrome installed, run `npm run build` and `npm start`. In a second terminal run `npm run test:browser`. The [browser script](scripts/browser.ts) exercises desktop and phone layouts, checks overflow and axe accessibility, opens sharing and contact, checks the PNG, toggles commitment, edits persisted lines and opens history.
 
-The test simulates an intake failure and a two-workload response. It reloads before confirmation, checks that the estimate remains hidden, then confirms the $620 baseline. It checks a missing CSV value, previews 52,500 requests, cancels and verifies the $620 draft survived. A second import confirms the $485 sample and produces a two-line report.
+Chrome drops a response after a real local save, checks the local estimate and retries. It also simulates an HTML error while opening the recovered link. The browser repeats the dropped response for a discount change, reloads the tab and verifies both report IDs. A fresh browser context opens the updated link without inheriting the author's history.
+
+The test simulates an intake failure and a two-workload response. It reloads before confirmation, checks that the estimate remains hidden, then confirms the $620 baseline. It checks a missing CSV value, previews 52,500 requests, cancels and verifies the $620 draft survived. A second import confirms the $485 sample. Chrome interrupts the first save before the request reaches the server and checks that retrying produces a two-line report.
 
 The script writes screenshots to `tmp/` and creates example reports on the local service. Set `REFRESH_SCREENSHOTS=1` when running the browser test to update the three README images. To recreate the demo, run `npx playwright install ffmpeg` and `npm run demo`.
 
