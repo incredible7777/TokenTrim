@@ -1,9 +1,10 @@
 import { Router, type RequestHandler } from 'express'
 import { createHash, randomUUID } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 import { checked } from '../src/catalog.ts'
 import { calculate } from '../src/engine.ts'
 import type { Database } from './database.ts'
-import { description, reportInput, reportId, lead } from './validation.ts'
+import { description, reportInput, reportId, lead, saveKey } from './validation.ts'
 import { extract, NoWorkload } from './intake.ts'
 import { socialCard } from './card.ts'
 
@@ -37,14 +38,33 @@ export function api(db: Database, origin: string, env: NodeJS.ProcessEnv = proce
   router.post('/reports', limit('report', 90), async (req, res) => {
     const parsed = reportInput.safeParse(req.body)
     if (!parsed.success) return res.status(400).json({ error: 'Check all workload fields.' })
+    const key = saveKey.safeParse(req.get('Idempotency-Key'))
+    if (!key.success) return res.status(400).json({ error: 'Invalid report save key.' })
+    // One random key per save. The public ID never exposes the retry key.
+    const id = key.data
+      ? createHash('sha256')
+          .update('report:' + key.data.toLowerCase())
+          .digest('hex')
+          .slice(0, 32)
+      : randomId()
     const snapshot = {
-      id: randomId(),
+      id,
       created: new Date().toISOString(),
       checked,
       report: calculate(parsed.data.lines, parsed.data.committed),
     }
-    await db.save(snapshot)
-    res.status(201).json(snapshot)
+    if (await db.save(snapshot)) return res.status(201).json(snapshot)
+    const existing = await db.get(id)
+    if (!existing) return res.status(503).json({ error: 'Please retry saving the report.' })
+    const original = existing.report.results.map((line) => line.workload)
+    if (
+      !key.data ||
+      existing.report.committed !== parsed.data.committed ||
+      !isDeepStrictEqual(original, parsed.data.lines)
+    ) {
+      return res.status(409).json({ error: 'This save key belongs to a different report.' })
+    }
+    res.json(existing)
   })
   router.get('/reports/:id', async (req, res) => {
     const id = reportId.safeParse(req.params.id)

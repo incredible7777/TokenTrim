@@ -23,6 +23,7 @@ export const extraction = z.strictObject({
   lines: z.array(workload.extend({ inferred: z.array(workload.keyof()).max(8) })).max(maxLines),
 })
 export const reportId = z.string().regex(/^[0-9a-f]{32}$/)
+export const saveKey = z.uuidv4().optional()
 export const lead = z.strictObject({
   id: reportId,
   email: z.email().max(254),

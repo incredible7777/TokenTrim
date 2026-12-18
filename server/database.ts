@@ -43,10 +43,12 @@ export async function openDatabase(url = process.env.DATABASE_URL, file = 'data/
       await query('SELECT 1 FROM reports LIMIT 1')
     },
     async save(snapshot: SavedReport) {
-      await query('INSERT INTO reports(id,snapshot) VALUES (?,?)', [
-        snapshot.id,
-        JSON.stringify(snapshot),
-      ])
+      // Let the primary key choose a single winner even across app instances.
+      const inserted = await query(
+        'INSERT INTO reports(id,snapshot) VALUES (?,?) ON CONFLICT(id) DO NOTHING RETURNING id',
+        [snapshot.id, JSON.stringify(snapshot)],
+      )
+      return inserted.length === 1
     },
     async get(id: string): Promise<SavedReport | undefined> {
       const [row] = await query('SELECT snapshot FROM reports WHERE id=?', [id])

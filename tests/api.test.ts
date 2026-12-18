@@ -1,10 +1,71 @@
-import { test } from 'node:test'
+import { test, type TestContext } from 'node:test'
+import { randomUUID } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import express from 'express'
 import { api } from '../server/api.ts'
 import { openDatabase } from '../server/database.ts'
 import { starter } from '../src/catalog.ts'
+
+async function reportClient(t: TestContext) {
+  const db = await openDatabase('', ':memory:')
+  const app = express().use(express.json(), api(db, 'http://localhost', {}))
+  const server = app.listen(0, '127.0.0.1')
+  t.after(async () => {
+    server.close()
+    await db.close()
+  })
+  await once(server, 'listening')
+  const address = server.address()
+  assert.ok(address && typeof address !== 'string')
+  const endpoint = 'http://127.0.0.1:' + address.port + '/reports'
+  return {
+    get: (id: string) => fetch(endpoint + '/' + id),
+    save: (key?: string, lines = [starter], committed = false) =>
+      fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(key && { 'Idempotency-Key': key }) },
+        body: JSON.stringify({ lines, committed }),
+      }),
+  }
+}
+
+test('concurrent retries return one immutable report and never echo the save key', async (t) => {
+  const { save, get } = await reportClient(t)
+  const key = randomUUID()
+  const replies = await Promise.all(Array.from({ length: 6 }, () => save(key)))
+  assert.deepEqual(replies.map((r) => r.status).sort(), [200, 200, 200, 200, 200, 201])
+  const snapshots = await Promise.all(replies.map((r) => r.json()))
+  const first = snapshots[0]
+  for (const snapshot of snapshots) assert.deepEqual(snapshot, first)
+  assert.match(first.id, /^[a-f0-9]{32}$/)
+  assert.notEqual(first.id, key.replaceAll('-', ''))
+  assert.ok(!JSON.stringify(first).includes(key))
+  assert.deepEqual(await (await get(first.id)).json(), first)
+})
+
+test('a retry key cannot replace workloads or change committed capacity', async (t) => {
+  const { save, get } = await reportClient(t)
+  const key = randomUUID()
+  const first = await (await save(key)).json()
+  const changed = [{ ...starter, requests: starter.requests + 1 }]
+  assert.equal((await save(key, changed)).status, 409)
+  assert.equal((await save(key, [starter], true)).status, 409)
+  const next = await (await save(randomUUID(), changed, true)).json()
+  assert.notEqual(first.id, next.id)
+  assert.equal(next.report.committed, true)
+  assert.deepEqual(await (await get(first.id)).json(), first)
+})
+
+test('invalid keys fail and separate unkeyed saves still get independent links', async (t) => {
+  const { save } = await reportClient(t)
+  assert.equal((await save('invalid')).status, 400)
+  const first = await save()
+  const second = await save()
+  assert.equal(first.status, 201)
+  assert.equal(second.status, 201)
+  assert.notEqual((await first.json()).id, (await second.json()).id)
+})
 
 test('readiness accepts empty storage and fails privately when it goes offline', async (t) => {
   const db = await openDatabase('', ':memory:')

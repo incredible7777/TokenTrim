@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -42,22 +43,27 @@ async function serve<T>(storage: NodeJS.ProcessEnv, run: (url: string) => Promis
 }
 
 async function exercise(storage: NodeJS.ProcessEnv) {
+  const key = randomUUID()
+  const submit = (url: string) =>
+    fetch(url + '/api/reports', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
+      body: JSON.stringify({ lines: [starter], committed: false }),
+    })
   const saved: SavedReport = await serve(storage, async (url) => {
-    const post = (path: string, body: unknown) =>
-      fetch(url + path, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      })
-    const result = await post('/api/reports', { lines: [starter], committed: false })
+    const result = await submit(url)
     assert.equal(result.status, 201)
     const snapshot = await result.json()
     assert.equal(snapshot.report.annual, 15228)
-    const lead = await post('/api/leads', {
-      id: snapshot.id,
-      email: 'private@example.com',
-      company: 'Private fixture',
-      intent: 'save',
+    const lead = await fetch(url + '/api/leads', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: snapshot.id,
+        email: 'private@example.com',
+        company: 'Private fixture',
+        intent: 'save',
+      }),
     })
     assert.equal(lead.status, 201)
     assert.deepEqual(await lead.json(), { delivery: 'disabled' })
@@ -66,6 +72,9 @@ async function exercise(storage: NodeJS.ProcessEnv) {
   await serve(storage, async (url) => {
     const health = await fetch(url + '/api/health')
     assert.equal(health.status, 200)
+    const retry = await submit(url)
+    assert.equal(retry.status, 200)
+    assert.deepEqual(await retry.json(), saved)
     const report = await fetch(url + '/api/reports/' + saved.id)
     assert.equal(report.status, 200)
     assert.deepEqual(await report.json(), saved)
