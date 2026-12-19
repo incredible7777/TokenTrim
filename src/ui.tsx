@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { X, ArrowUpRight, Clock3, Inbox } from 'lucide-react'
 import openai from '@lobehub/icons-static-svg/icons/openai.svg'
 import anthropic from '@lobehub/icons-static-svg/icons/claude-color.svg'
@@ -122,7 +122,7 @@ export function Dialog({
   wide?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current!
     el.showModal()
     return () => el.close()

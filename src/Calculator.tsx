@@ -146,9 +146,9 @@ function LineEditor({
     </span>
   )
   return (
-    <section className="workload">
+    <section className="workload" aria-labelledby={'draft-' + index}>
       <div className="row line-title">
-        <h2>
+        <h2 id={'draft-' + index} tabIndex={-1}>
           <span className="stack">
             <Layers size={18} />
           </span>
@@ -283,16 +283,26 @@ export function Calculator({ show }: { show: (panel: Panel) => void }) {
       inferred: inferred.map((fields, j) => (i === j ? fields.filter((f) => f !== key) : fields)),
     })
   }
+  function focusWorkload(index: number) {
+    requestAnimationFrame(() => {
+      const heading = document.getElementById('draft-' + index)
+      heading?.focus({ preventScroll: true })
+      heading?.scrollIntoView({ block: 'start' })
+    })
+  }
   function append(from?: number) {
     setDraft({
       lines: [...lines, from === undefined ? { ...starter } : lines[from]],
       inferred: [...inferred, from === undefined ? [] : inferred[from]],
     })
-    requestAnimationFrame(() =>
-      document
-        .querySelector('.workload:last-of-type')
-        ?.scrollIntoView({ block: 'start', behavior: 'smooth' }),
-    )
+    focusWorkload(lines.length)
+  }
+  function removeLine(index: number) {
+    setDraft({
+      lines: lines.filter((_, j) => j !== index),
+      inferred: inferred.filter((_, j) => j !== index),
+    })
+    focusWorkload(Math.min(index, lines.length - 2))
   }
   async function intake() {
     setBusy(true)
@@ -474,15 +484,7 @@ export function Calculator({ show }: { show: (panel: Panel) => void }) {
                   inferred={inferred[i]}
                   change={(key, value) => change(i, key, value)}
                   copy={lines.length < maxLines ? () => append(i) : undefined}
-                  remove={
-                    lines.length > 1
-                      ? () =>
-                          setDraft({
-                            lines: lines.filter((_, j) => j !== i),
-                            inferred: inferred.filter((_, j) => j !== i),
-                          })
-                      : undefined
-                  }
+                  remove={lines.length > 1 ? () => removeLine(i) : undefined}
                 />
               ))}
               <button
