@@ -25,6 +25,7 @@
   height: 112px;
 }
 .highlights div {
+  container-type: inline-size;
   display: grid;
   gap: 10px;
   padding: 0 28px;
@@ -35,9 +36,10 @@
   border-left: 1px solid #ffffff2b;
 }
 .highlights strong {
-  font-size: clamp(26px, 3vw, 36px);
+  --headline-size: clamp(26px, 3vw, 36px);
+  font-size: min(var(--headline-size), calc(168cqi / var(--characters)));
   line-height: 1.25;
-  letter-spacing: -1.45px;
+  letter-spacing: -0.04em;
   color: white;
   overflow-wrap: anywhere;
 }
@@ -172,6 +174,22 @@ details p,
 .section-heading {
   margin: 33px 0 17px;
   font-size: 23px;
+}
+.workload-picker {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  max-width: 620px;
+}
+.workload-picker label {
+  font-weight: 600;
+  font-size: 13px;
+}
+.workload-picker button {
+  height: 44px;
+  color: var(--green);
 }
 .result-line {
   margin-bottom: 18px;

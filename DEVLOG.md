@@ -76,6 +76,20 @@ The [Chrome check](scripts/browser.ts) forwarded the support example to the loca
 
 On a 375-pixel screen, Chrome dropped the reply to a committed-capacity change. The original link kept its $81 monthly estimate. After reloading the tab, repeating the change recovered the already-saved $64.80 version. A fresh browser context opened that link with no local history. This used localhost. The public URL still needs testing.
 
+## 2026-12-19 — Keyboard navigation and narrow reports
+
+### Focus after a change
+
+Opening the mobile menu left focus on its trigger. Tab went to Import CSV because the menu links came earlier in the page. Escape left the menu open. The first link now receives focus on opening. Escape returns focus to the trigger. Adding a workload also used to move the screen while leaving focus at Add workload, beyond the new fields. The new heading receives focus so the next Tab reaches its controls. Removing a workload focuses the nearest remaining heading.
+
+### Reading the eighth recommendation
+
+The new picker moves directly to a workload heading. The [keyboard test](scripts/keyboard.ts) selected the last of eight workloads, expanded its alternatives and calculation, then opened Share this report. The simulated clipboard rejected the first attempt. The app selected the entire URL for manual copying. A second attempt passed the exact report link to the simulated clipboard. Escape returned focus to the share button.
+
+### Measuring the actual numbers
+
+At 320 CSS pixels the original report displayed $3,456,000,000.00 over three lines despite having no page overflow. At 640 pixels, an inner comparison table needed 623 pixels and had only 547. The revised layout stacks long totals, sizes the digits to the space available and switches the comparison to rows on narrow tablets. The first test incorrectly inferred wrapping from the height of a stretched grid cell at 820 pixels. Measuring the text rectangles directly confirmed that all three amounts fit on one line each at all five widths.
+
 ## Next experiments
 
 - Compare the rounded estimate with an anonymized monthly usage export and quantify the difference.

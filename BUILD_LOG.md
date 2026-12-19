@@ -45,3 +45,14 @@ The assignment was received on 15 December 2026. Times are approximate active im
 **Stuck on:** The browser checks used localhost. A public deployment, live provider checks, an anonymized usage export and customer feedback are still pending.
 
 **Tomorrow:** Check keyboard navigation and mobile layouts at narrow widths. Test whether someone can review a long multi-workload report and copy its link without a mouse.
+
+## Day 5 — 2026-12-19
+**Hours worked:** 0.13
+
+**Shipped today:** Fixed mobile menu navigation and keyboard focus after adding or removing a workload. Added a workload picker for long reports and a manual copy fallback when the browser blocks clipboard access. Updated narrow layouts so long dollar amounts stay together. All 33 Node tests passed. Chrome exercised an eight-workload report at five screen widths.
+
+**Learned:** The page fit a 320-pixel screen while an amount split across three lines. Measuring the rendered number caught the problem that a page-width check missed. The keyboard test now follows the full path from the workload picker to the eighth recommendation, its math and the share dialog.
+
+**Stuck on:** These checks used local Chrome and synthetic usage. Public deployment, live provider checks, three customer conversations and the applicant's self-assessment remain open.
+
+**Tomorrow:** Repeat the submission checklist against the public repository. Verify the hosted URL and report link in a fresh browser if a deployment is available. Flag any remaining gaps before submission.

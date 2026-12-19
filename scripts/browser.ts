@@ -2,6 +2,7 @@ import { chromium, type Page } from 'playwright'
 import { AxeBuilder } from '@axe-core/playwright'
 import { mkdir } from 'node:fs/promises'
 import { strict as assert } from 'node:assert'
+import { checkKeyboard } from './keyboard.ts'
 
 const base = process.env.TEST_URL ?? 'http://127.0.0.1:3000'
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
@@ -51,6 +52,7 @@ async function capture(name: string) {
   assert(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth))
 }
 try {
+  await checkKeyboard(browser, base, checkAccess)
   await page.goto(base)
   await button('Calculate savings').waitFor()
   await capture('calculator')

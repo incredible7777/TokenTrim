@@ -215,7 +215,11 @@
     flex-basis: 100%;
   }
   .highlights div:last-child strong {
-    font-size: 33px;
+    --headline-size: 33px;
+  }
+  .highlights.large-values div {
+    flex-basis: 100%;
+    gap: 4px;
   }
   .highlights .wave {
     bottom: -45px;
@@ -311,6 +315,8 @@
   .workload .fields:nth-child(4) {
     grid-template-columns: 1fr;
   }
+}
+@media (max-width: 780px) {
   .result-line table,
   .result-line tbody,
   .result-line td {
@@ -351,6 +357,14 @@
     font-size: 11px;
   }
   .result-line td:last-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 600px) {
+  .workload-picker {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .workload-picker label {
     grid-column: 1/-1;
   }
   .counts .hint {
@@ -436,6 +450,16 @@
   }
 }
 @media (max-width: 400px) {
+  .workload .fields:nth-child(2) {
+    grid-template-columns: 1fr;
+  }
+  .result-line tr {
+    grid-template-columns: 1fr;
+  }
+  .result-line td:nth-child(3) {
+    grid-column: 1;
+    grid-row: auto;
+  }
   .tools .example {
     padding: 0 8px;
     gap: 6px;

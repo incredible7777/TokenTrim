@@ -70,6 +70,10 @@ After the restart, the script also repeats the original save with the same key. 
 
 With Chrome installed, run `npm run build` and `npm start`. In a second terminal run `npm run test:browser`. The [browser script](scripts/browser.ts) exercises desktop and phone layouts, checks overflow and axe accessibility, opens sharing and contact, checks the PNG, toggles commitment, edits persisted lines and opens history.
 
+The [keyboard checks](scripts/keyboard.ts) exercise menu and dialog focus, adding and removing a workload, jumping to the eighth recommendation, expanding both panels and sharing the report. A simulated clipboard tests denial and success without changing the system clipboard. The denial case checks that the entire URL is selected for manual copying.
+
+The report fixture uses eight workloads at the supported input limits. At 320, 375, 640, 820 and 1,120 CSS pixels the test checks page width, comparison overflow and the actual text rectangles of the three headline amounts. These checks run locally in Chrome, separately from the Node tests in CI.
+
 Chrome drops a response after a real local save, checks the local estimate and retries. It also simulates an HTML error while opening the recovered link. The browser repeats the dropped response for a discount change, reloads the tab and verifies both report IDs. A fresh browser context opens the updated link without inheriting the author's history.
 
 The test simulates an intake failure and a two-workload response. It reloads before confirmation, checks that the estimate remains hidden, then confirms the $620 baseline. It checks a missing CSV value, previews 52,500 requests, cancels and verifies the $620 draft survived. A second import confirms the $485 sample. Chrome interrupts the first save before the request reaches the server and checks that retrying produces a two-line report.

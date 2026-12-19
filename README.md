@@ -49,6 +49,12 @@ Try the [sample file](public/usage-example.csv). The preview should show 52,500 
 
 The preview prices the original token totals at the catalog's list rates. If rounding the averages to whole tokens changes the displayed cost, the preview also shows the estimate the calculator will use. Neither figure includes account-specific discounts.
 
+### Review a long report with the keyboard
+
+Try **Load example → Engineering team** and calculate savings. Under **Workload recommendations**, tab to **Jump to workload**, choose a task with the arrow keys, then tab to **Go** and press Enter. Focus moves to that workload. Use Tab and Enter to open its model options and math.
+
+Open **Share this report** and choose **Copy link**. If the browser blocks copying, the full URL is selected for Ctrl+C or Command+C. Escape closes the dialog and returns focus to the button that opened it.
+
 ### If the connection drops
 
 Choose **Retry saving** in the same tab. If the server already saved the calculation, the retry opens its original link. If the request never arrived, the retry saves the local estimate. Sharing and email become available once the server confirms the save.

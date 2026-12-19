@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -131,12 +131,15 @@ function Lead({ id, intent, close }: { id: string; intent: Intent; close: () => 
 }
 function Share({ close }: { close: () => void }) {
   const [status, setStatus] = useState('')
+  const link = useRef<HTMLInputElement>(null)
   async function copy() {
     try {
       await navigator.clipboard.writeText(location.href)
       setStatus('Link copied')
     } catch {
-      setStatus('Select the link above and copy it manually.')
+      link.current?.focus()
+      link.current?.select()
+      setStatus('Link selected. Use Ctrl+C or Command+C to copy it.')
     }
   }
   return (
@@ -146,6 +149,7 @@ function Share({ close }: { close: () => void }) {
         original description remain private.
       </p>
       <input
+        ref={link}
         aria-label="Public link"
         value={location.href}
         readOnly
@@ -196,9 +200,9 @@ function WorkloadResult({ line, index }: { line: Report['results'][number]; inde
           ? 'Keep the current model and apply the available discounts.'
           : 'Your setup is already efficient at these volumes and rates.'
   return (
-    <section className="panel result-line">
+    <section className="panel result-line" aria-labelledby={'workload-' + index}>
       <div className="row">
-        <h3>
+        <h3 tabIndex={-1} id={'workload-' + index}>
           Workload {index + 1} <span>·</span> {tasks[w.task]}
         </h3>
         <strong className="positive">{money(saved)} saved / mo</strong>
@@ -229,7 +233,7 @@ function WorkloadResult({ line, index }: { line: Report['results'][number]; inde
         {w.prefix}% repeated · {w.batch}% batch eligible · {qualities[w.quality]}
       </div>
       <details open={index === 0}>
-        <summary>
+        <summary aria-label={'Top 3 model options for workload ' + (index + 1)}>
           Top 3 model options <ChevronDown size={16} />
         </summary>
         <div className="table-scroll">
@@ -265,7 +269,7 @@ function WorkloadResult({ line, index }: { line: Report['results'][number]; inde
         </small>
       </details>
       <details>
-        <summary>
+        <summary aria-label={'See the math for workload ' + (index + 1)}>
           See the math <ChevronDown size={16} />
         </summary>
         <p>
@@ -292,6 +296,41 @@ function WorkloadResult({ line, index }: { line: Report['results'][number]; inde
     </section>
   )
 }
+function Highlight({ label, value }: { label: string; value: number }) {
+  const amount = money(value)
+  return (
+    <div>
+      <span>{label}</span>
+      <strong style={{ '--characters': amount.length } as CSSProperties}>{amount}</strong>
+    </div>
+  )
+}
+
+function WorkloadPicker({ results }: Pick<Report, 'results'>) {
+  function jump(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const id = new FormData(event.currentTarget).get('destination')
+    const heading = document.getElementById(String(id))
+    heading?.focus({ preventScroll: true })
+    heading?.scrollIntoView({ block: 'start' })
+  }
+  return (
+    <form className="workload-picker" onSubmit={jump}>
+      <label htmlFor="destination">Jump to workload</label>
+      <select name="destination" id="destination">
+        {results.map(({ workload, current }, index) => (
+          <option key={index} value={'workload-' + index}>
+            {index + 1} · {tasks[workload.task]} · {current.name}
+          </option>
+        ))}
+      </select>
+      <button className="secondary">
+        Go <ArrowRight size={16} />
+      </button>
+    </form>
+  )
+}
+
 type ViewProps = {
   report: Report
   edit: () => void
@@ -338,20 +377,13 @@ export function ReportView({ report, edit, toggle, show, busy, saved }: ViewProp
           Prices as of {dateFormat(saved?.checked ?? checked)}
         </button>
       </div>
-      <section className="summary highlights">
+      <section
+        className={'summary highlights' + (money(current).length > 10 ? ' large-values' : '')}
+      >
         <Wave />
-        <div>
-          <span>Current monthly spend</span>
-          <strong>{money(current)}</strong>
-        </div>
-        <div>
-          <span>Optimized monthly spend</span>
-          <strong>{money(optimized)}</strong>
-        </div>
-        <div>
-          <span>Potential annual savings</span>
-          <strong>{money(annual)}</strong>
-        </div>
+        <Highlight label="Current monthly spend" value={current} />
+        <Highlight label="Optimized monthly spend" value={optimized} />
+        <Highlight label="Potential annual savings" value={annual} />
       </section>
       <div className="report-middle">
         <section className="panel levers">
@@ -439,6 +471,7 @@ export function ReportView({ report, edit, toggle, show, busy, saved }: ViewProp
         </p>
       </details>
       <h2 className="section-heading">Workload recommendations</h2>
+      {results.length > 1 && <WorkloadPicker results={results} />}
       {results.map((r, i) => (
         <WorkloadResult key={i} index={i} line={r} />
       ))}
